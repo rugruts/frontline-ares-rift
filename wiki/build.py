@@ -781,6 +781,22 @@ Start with [[Gameplay mechanics]], [[Controls]] and [[Victory conditions]].
 """)
 
 
+def guard_files(text):
+    """Show a file only once it exists, so pages never show broken image links
+    (images are uploaded separately and appear automatically when they land)."""
+    def wrap(m):
+        name = m.group(1)
+        return "{{#ifexist:File:" + name + "|" + m.group(0) + "}}"
+    text = re.sub(r"\[\[File:([^|\]{}]+)(?:\|[^\[\]]*(?:\[\[[^\]]*\]\][^\[\]]*)*)?\]\]", wrap, text)
+    # files referenced from template calls (icon=..., image=...)
+    text = text.replace("{{#if:{{{icon|}}}|[[File:{{{icon}}}|64px|link=]]}}",
+                        "{{#if:{{{icon|}}}|{{#ifexist:File:{{{icon}}}|[[File:{{{icon}}}|64px|link=]]}}}}")
+    text = text.replace("{{#if:{{{icon|}}}|[[File:{{{icon}}}|32px|link=]] }}",
+                        "{{#if:{{{icon|}}}|{{#ifexist:File:{{{icon}}}|[[File:{{{icon}}}|32px|link=]] }}}}")
+    text = text.replace('<image source="image"/>', '<image source="image"><default></default></image>')
+    return text
+
+
 # ----------------------------------------------------------------- main
 
 def main():
@@ -815,6 +831,7 @@ def main():
         os.remove(os.path.join(pdir, f))
     manifest = {"pages": {}, "images": images}
     for title, text in sorted(pages.items()):
+        text = guard_files(text)
         fname = re.sub(r"[^A-Za-z0-9._ -]", "_", title).replace(" ", "_") + ".wiki"
         with open(os.path.join(pdir, fname), "w", encoding="utf-8") as f:
             f.write(text)

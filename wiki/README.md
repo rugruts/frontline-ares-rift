@@ -26,7 +26,7 @@ Create a bot password at https://frontline-ares-rift.fandom.com/wiki/Special:Bot
 with the grants *Basic rights*, *Edit existing pages*, *Create, edit, and move pages*,
 *Upload new files*, *Upload, replace, and move files* and, for the top navigation menu,
 *Edit the MediaWiki namespace and sitewide/user JSON*. Store them as the environment
-variables `FANDOM_BOT_USER` (`Account@botname`) and `FANDOM_BOT_PASSWORD`.
+variables `FANDOM_BOT_USER` (`Account@BotName`, case-sensitive: this wiki uses `EndearingOpossum504@Claude`) and `FANDOM_BOT_PASSWORD`.
 Never commit them.
 
 ## What gets published
@@ -40,3 +40,10 @@ Never commit them.
 - News, Patch notes and every blog post
 - Templates: Operator (portable infobox), Ability, Augment, Quote, Operators navbox, Game navbox
 - About 580 images from the site (portraits, ability, augment and module icons, art)
+
+## Images must be uploaded from a normal computer
+
+Fandom's Cloudflare firewall blocks file uploads from cloud servers (Claude Code cloud
+sessions included), and upload-by-URL is disabled on Fandom. Pages publish fine from
+anywhere. Run `python3 wiki/upload.py --images` on your own computer. Pages hide every
+image until its file exists, so the images appear on their own once uploaded.
