@@ -68,6 +68,7 @@ class Wiki:
         raise RuntimeError(f"giving up on {params.get('action')} after retries")
 
     def login(self, user, password):
+        self.creds = (user, password)
         tok = self.call(action="query", meta="tokens", type="login")["query"]["tokens"]["logintoken"]
         res = self.call("POST", action="login", lgname=user, lgpassword=password, lgtoken=tok)
         if res.get("login", {}).get("result") != "Success":
@@ -94,8 +95,13 @@ class Wiki:
 
     def edit(self, title, text):
         extra = {"contentmodel": "sanitized-css"} if title.endswith(".css") and title.startswith("Template:") else {}
-        return self.call("POST", action="edit", title=title, text=text, summary=SUMMARY, bot="1",
-                         token=self.csrf, **extra)
+        res = self.call("POST", action="edit", title=title, text=text, summary=SUMMARY, bot="1",
+                        token=self.csrf, **extra)
+        if (res.get("error") or {}).get("code") in ("badtoken", "assertuserfailed", "notloggedin"):
+            self.login(*self.creds)  # session expired (e.g. bot password changed): log in again once
+            res = self.call("POST", action="edit", title=title, text=text, summary=SUMMARY, bot="1",
+                            token=self.csrf, **extra)
+        return res
 
     def upload(self, name, content, comment):
         files = {"file": (name, content, "application/octet-stream")}
