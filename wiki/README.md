@@ -46,7 +46,18 @@ Never commit them.
 - Templates: Operator (portable infobox), Ability, Stat bar, Tile, Roster card, Augment, Quote, Operators navbox, Game navbox, and the stylesheet `Template:Frontline/styles.css` (TemplateStyles, so no admin CSS is needed)
 - About 580 images from the site (portraits, ability, augment and module icons, art)
 
-## Images must be uploaded from a normal computer
+## Images, videos and the theme: double-click on Windows
+
+**`wiki/FRONTLINE_Wiki_Images.bat`**: download it on a Windows PC and double-click it. It needs nothing
+installed. It asks for the bot password (typed on your PC, never stored), uploads every missing image and
+ability video (about 770 files), applies the custom theme (`MediaWiki:Fandomdesktop.css`) and the top menu,
+and refreshes the pages. It is safe to run again; files already on the wiki are skipped.
+
+Download link: https://github.com/rugruts/frontline-ares-rift/raw/claude/happy-franklin-drrt3i/wiki/FRONTLINE_Wiki_Images.bat
+
+For the theme and top menu, the bot password needs the grant *Edit the MediaWiki namespace and sitewide/user JSON*.
+
+### Why a separate step
 
 Fandom's Cloudflare firewall blocks file uploads from cloud servers (Claude Code cloud
 sessions included), and upload-by-URL is disabled on Fandom. Pages publish fine from

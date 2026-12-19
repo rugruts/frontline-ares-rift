@@ -79,6 +79,19 @@ CSS = r"""
 .fl-navbox-group{flex:0 0 130px;padding:6px 10px;background:rgba(127,127,127,.1);font-weight:700}
 .fl-navbox-list{flex:1;padding:6px 10px}
 .fl-note{font-size:.85em;opacity:.8}
+.fl-chip-video{border-color:rgba(255,138,61,.7);background:rgba(255,138,61,.18)}
+.fl-tile-img{margin:-12px -12px 8px;height:110px;overflow:hidden;border-radius:9px 9px 0 0}
+.fl-tile-img img{width:100%;height:auto}
+.fl-map-bg{position:absolute;left:0;top:0;width:100%;height:100%}
+.fl-map-bg img{width:100%;height:100%}
+.fl-unit{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:10px;border:1px solid rgba(127,127,127,.25);border-radius:10px;background:rgba(127,127,127,.06)}
+.fl-unit-art{flex:0 0 160px;height:100px;overflow:hidden;border-radius:8px;background:rgba(127,127,127,.15)}
+.fl-unit-art img{width:100%;height:auto}
+.fl-unit-body{flex:1;min-width:0}
+.fl-unit-name{font-size:1.2em;font-weight:800;text-transform:uppercase}
+.fl-hero-banner{margin:0 0 14px;border-radius:12px;overflow:hidden;max-height:340px}
+.fl-hero-banner img{width:100%;height:auto}
+.fl-rank{display:inline-block;width:130px;margin:6px;padding:8px;text-align:center;border:1px solid rgba(127,127,127,.25);border-radius:10px;background:rgba(127,127,127,.06);vertical-align:top}
 """.strip()
 
 
@@ -127,7 +140,7 @@ def apply(b):
         c = STATUS_COLOR.get(status, "#ffc459")
         return f'<span class="fl-kw" style="color:{c}">[[Status effects#{status}|<span style="color:{c}">{status}</span>]]</span>'
 
-    def chips(a):
+    def chips(a, hero=None):
         out = []
 
         def c(label, val):
@@ -164,6 +177,9 @@ def apply(b):
         for key, label in (("pierce", "Pierces"), ("unstoppable", "Unstoppable"), ("channel", "Channelled"), ("knockback", "Knockback")):
             if a.get(key):
                 out.append(f'<span class="fl-chip"><b>{label}</b></span>')
+        if hero and a.get("video"):
+            vid = image(a["video"], f"{hero} {a['name']}")
+            out.append("{{#ifexist:File:" + vid + "|<span class=\"fl-chip fl-chip-video\">[[Media:" + vid + "|▶ Video]]</span>}}")
         return "".join(out)
 
     def img_or_blank(fname, size, link="", cls=""):
@@ -185,7 +201,7 @@ One ability card. Parameters: name, key, type, unlock, icon, color, description,
     add("Template:Stat bar", TS + """<div class="fl-bar"><div class="fl-bar-label">{{{label}}}</div><div class="fl-bar-track"><div class="fl-bar-fill" style="width:{{{pct}}}%;background:{{{color|#ffc459}}}"></div></div><div class="fl-bar-value">'''{{{value}}}''' <span class="fl-note">· #{{{rank}}} of {{{of}}}</span></div></div><noinclude>
 A stat bar with rank. [[Category:Templates]]</noinclude>""")
 
-    add("Template:Tile", TS + """<div class="fl-tile" style="border-top:4px solid {{{color|#ffc459}}}"><div class="fl-tile-title">[[{{{link}}}|{{{title|{{{link}}}}}}]]</div><div class="fl-tile-text">{{{text|}}}</div></div><noinclude>
+    add("Template:Tile", TS + """<div class="fl-tile" style="border-top:4px solid {{{color|#ffc459}}}">{{#if:{{{image|}}}|{{#ifexist:File:{{{image}}}|<div class="fl-tile-img">[[File:{{{image}}}|400px|link={{{link}}}]]</div>}}}}<div class="fl-tile-title">[[{{{link}}}|{{{title|{{{link}}}}}}]]</div><div class="fl-tile-text">{{{text|}}}</div></div><noinclude>
 Portal tile for the main page. [[Category:Templates]]</noinclude>""")
 
     add("Template:Roster card", TS + """<div class="fl-card" style="border-top-color:{{{color|#ffc459}}}"><div class="fl-card-pic">{{#if:{{{image|}}}|{{#ifexist:File:{{{image}}}|[[File:{{{image}}}|84px|link={{{name}}}]]|[[{{{name}}}|<span style="font-size:2em;font-weight:900;color:{{{color|#ffc459}}}">{{#sub:{{{name}}}|0|1}}</span>]]}}}}</div><div class="fl-card-name">[[{{{name}}}]]</div><div class="fl-card-role">{{{role}}}</div></div><noinclude>
@@ -227,7 +243,7 @@ Operator card for rosters. [[Category:Templates]]</noinclude>""")
         art = img_or_blank(cutout, "x200px")
         L.append(TS + f'<div class="fl-header" style="border-left-color:{acc};background:linear-gradient(120deg,{rgba(acc, .28)},{rgba(acc, .04)} 60%,rgba(0,0,0,0))">'
                  + (f'<div class="fl-header-art">{art}</div>' if art else "")
-                 + f'<div class="fl-header-role" style="color:{acc}">[[{h["role"]}]] operator</div>'
+                 + f'<div class="fl-header-role" style="color:{acc}">{img_or_blank(image(h.get("roleIcon"), h["role"] + " icon"), "22px", h["role"])} [[{h["role"]}]] operator</div>'
                  f'<div class="fl-header-name">{h["name"]}</div><div class="fl-header-tag">"{h["tagline"]}"</div>'
                  f'<div class="fl-header-nav"><span>← [[{prev_h["name"]}]]</span><span>[[Operators|All operators]]</span><span>[[{next_h["name"]}]] →</span></div></div>')
         rec = next((x for x in h.get("builds", []) if x.get("recommended")), None)
@@ -255,7 +271,7 @@ Operator card for rosters. [[Category:Templates]]</noinclude>""")
         for a in h["abilities"]:
             icon = image(a.get("icon"), f"{h['name']} {a['name']}")
             L.append("{{Ability" f"|name={a['name']}|key={a['key']}|type={b.SLOT_LABEL.get(a['key'], '')}|unlock={b.UNLOCK.get(a['key'], '')}"
-                     f"|icon={icon}|color={a.get('color', acc)}|description={a['description']}|chips={chips(a)}}}}}")
+                     f"|icon={icon}|color={a.get('color', acc)}|description={a['description']}|chips={chips(a, h['name'])}}}}}")
 
         L.append("== Augments ==")
         L.append("Pick one augment at each of levels 1, 4, 7, 10 and 13 (<kbd>CTRL</kbd>+<kbd>1/2/3</kbd>). Each pick lasts for the rest of the match. See [[Augments]] for every operator's choices.")
@@ -366,7 +382,8 @@ Operator card for rosters. [[Category:Templates]]</noinclude>""")
         return (x + hx) / (2 * hx) * 100, (y + hy) / (2 * hy) * 100
     lane_col = {0: "#ffffff", 1: "#6cb6ff", 2: "#ffc459", 3: "#7ee08a"}
     team_col = {1: "#4aa3ff", 2: "#ff5a4a", 3: "#d9d9d9"}
-    parts = ['<div class="fl-map"><div class="fl-map-island"></div>']
+    island = image(S["art"].get("Map/Island"), "Ares Rift island")
+    parts = ['<div class="fl-map"><div class="fl-map-island"></div>' + ("{{#ifexist:File:" + island + "|<div class=\"fl-map-bg\">[[File:" + island + "|1200px|link=]]</div>}}" if island else "")]
     cities = m["cities"]
     ratio = hy / hx  # map height / width
     for a_i, b_i in m["roads"]:
@@ -463,7 +480,9 @@ Destroy the enemy capital, dominate 75% of the map for two minutes, or finish th
              ("Ares Rift (map)", "The map", "Cities, lanes, camps and bosses", "#ff5a4a"),
              ("Ages", "The war", "Ages, technologies, units and megaprojects", "#5ee0d0"),
              ("New player guide", "Start here", "Your first matches, step by step", "#ffd25e")]
-    tile_html = '<div class="fl-tiles">' + "".join("{{Tile" f"|link={l}|title={t_ or l}|text={x}|color={c}}}}}" for l, t_, x, c in tiles) + "</div>"
+    tile_art = {"Operators": "Draft/DraftBG", "Operator comparison": "Learn/NavControls", "Abilities": "Home/NewsAugments", "Augments": "Coach/Augments",
+                "Modules": "Coach/Build", "Ares Rift (map)": "Home/NewsArena", "Ages": "Learn/WinOrbital", "New player guide": "Modes/Training"}
+    tile_html = '<div class="fl-tiles">' + "".join("{{Tile" f"|link={l}|title={t_ or l}|text={x}|color={c}|image={image(S['art'].get(tile_art.get(l, '')), 'Tile ' + (t_ or l))}}}}}" for l, t_, x, c in tiles) + "</div>"
     posts = b.BLOG_POSTS[:4]
     news = "\n".join(f"* '''{p['date']}''' · [[{p['_title']}]]" + (f"<br/><span class=\"fl-note\">{b.md_inline(p['excerpt'])[:160]}…</span>" if p.get("excerpt") else "") for p in posts)
     patch = next((p for p in b.BLOG_POSTS if p["cat"] == "patch"), None)
@@ -515,3 +534,156 @@ Numbers on this wiki are generated from the game's data, so please don't edit st
 </div>
 </div>
 """)
+
+    visuals(b, image, img_or_blank, TS)
+
+
+MODES = [("Modes/PvP", "PvP", "Three against three on Ares Rift. Draft with bans, pick a nation and a drone, then fight for the planet."),
+         ("Modes/CoopAI", "Co-op vs AI", "Team up with friends against bots that push, farm, take objectives and use the Command layer."),
+         ("Modes/SoloAI", "Solo vs AI", "A full match against bots on your own: learn a hero, a lane or a new mechanic without pressure."),
+         ("Modes/Training", "Training", "A guided first match. The Field Coach explains every new mechanic the moment it matters."),
+         ("Modes/HeroPractice", "Hero practice", "Take a hero into a quiet match and learn its kit and combos before you queue."),
+         ("Modes/FieldManual", "Field manual", "The in-game library: roles, heroes and every mechanic, explained.")]
+RANKS = [("Ranks/Unranked", "Placements", "5 games"), ("Ranks/Scout", "Scout", "III · II · I"), ("Ranks/Operative", "Operative", "III · II · I"),
+         ("Ranks/Elite", "Elite", "III · II · I"), ("Ranks/Warlord", "Warlord", "III · II · I"), ("Ranks/Apex", "Apex", "Top 50 players")]
+UNIT_ART = {"Rifleman": "Units/Rifleman", "Mech": "Units/Mech", "Mercenary": "Units/Mercenary", "AttackDrone": "Units/AttackDrone",
+            "RogueDrone": "Units/RogueDrone", "Vanguard": "Units/Vanguard", "Omega": "Objectives/Omega", "Sentinel": "Objectives/Sentinel"}
+
+# Site-wide Fandom theme (MediaWiki:Fandomdesktop.css). Needs the bot grant
+# "Edit the MediaWiki namespace and sitewide/user JSON"; upload.py skips it otherwise.
+THEME_CSS = r"""/* FRONTLINE: Ares Rift theme. Generated by wiki/build.py (revamp.py) - edit there, not here. */
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&display=swap");
+
+.theme-fandomdesktop-dark, .theme-fandomdesktop-light {
+  --theme-page-background-color: #0c0e13;
+  --theme-page-background-color--secondary: #151922;
+  --theme-page-text-color: #e8e3da;
+  --theme-page-text-color--hover: #ffffff;
+  --theme-page-text-mix-color: #8f8a83;
+  --theme-link-color: #ffb35c;
+  --theme-link-color--hover: #ffd29a;
+  --theme-accent-color: #ff7a2f;
+  --theme-accent-color--hover: #ff9a5a;
+  --theme-accent-label-color: #120a05;
+  --theme-border-color: rgba(255, 150, 80, .22);
+  --theme-sticky-nav-background-color: #0c0e13;
+  --theme-sticky-nav-text-color: #e8e3da;
+  --theme-community-header-color: #ffffff;
+  --theme-body-background-color: #07080b;
+}
+
+body.skin-fandomdesktop {
+  background: #07080b url("/wiki/Special:Redirect/file/Theme_background.webp") center top / cover fixed no-repeat !important;
+}
+body.skin-fandomdesktop::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: linear-gradient(180deg, rgba(7,8,11,.35) 0%, rgba(7,8,11,.75) 45%, rgba(7,8,11,.95) 100%);
+}
+.main-container, .fandom-community-header__background { position: relative; }
+.fandom-community-header__background {
+  background: linear-gradient(90deg, rgba(7,8,11,.85), rgba(7,8,11,.2) 60%, rgba(7,8,11,.85)),
+              url("/wiki/Special:Redirect/file/Theme_header.webp") center 35% / cover no-repeat !important;
+  border-bottom: 2px solid #ff7a2f;
+}
+.fandom-community-header__community-name, .page-header__title, .mw-parser-output h1, .mw-parser-output h2,
+.mw-parser-output h3, .fl-header-name, .fl-tile-title, .fl-box-title, .fl-welcome-title, .fl-unit-name {
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif !important;
+}
+.fandom-community-header__community-name { font-weight: 900; text-transform: uppercase; letter-spacing: .04em; text-shadow: 0 2px 12px rgba(0,0,0,.8); }
+.page-header__title { font-weight: 900; text-transform: uppercase; letter-spacing: .02em; }
+.page { background: rgba(12, 14, 19, .94) !important; border: 1px solid rgba(255, 150, 80, .18); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.page-content, .mw-parser-output { font-family: "Barlow", "Rubik", sans-serif; }
+.mw-parser-output h2 { font-weight: 800; text-transform: uppercase; letter-spacing: .04em; border-bottom: 2px solid rgba(255, 122, 47, .55) !important; }
+.mw-parser-output h3 { font-weight: 800; text-transform: uppercase; letter-spacing: .03em; color: #ffb35c; }
+.mw-parser-output a.new { color: #ff6b6b; }
+.wikitable { background: rgba(255,255,255,.02) !important; border: 1px solid rgba(255,150,80,.25) !important; border-radius: 8px; overflow: hidden; }
+.wikitable > tr > th, .wikitable > * > tr > th { background: rgba(255,122,47,.16) !important; color: #ffd29a; font-family: "Barlow Condensed", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.wikitable > tr > td, .wikitable > * > tr > td { border-color: rgba(255,150,80,.15) !important; }
+.wikitable > * > tr:hover > td { background: rgba(255,122,47,.06); }
+.portable-infobox { background: rgba(21,25,34,.95) !important; border: 1px solid rgba(255,150,80,.3) !important; border-radius: 12px; overflow: hidden; }
+.portable-infobox .pi-title { background: linear-gradient(120deg, rgba(255,122,47,.35), rgba(255,122,47,.05)); font-family: "Barlow Condensed", sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; font-size: 1.6em; }
+.portable-infobox .pi-header { background: rgba(255,122,47,.18) !important; font-family: "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .08em; }
+.portable-infobox .pi-data-label { color: #ffb35c; }
+.wds-tabs__tab.wds-is-current { box-shadow: inset 0 -3px 0 #ff7a2f; }
+.wds-tabs__tab-label a, .wds-tabs__tab-label { font-family: "Barlow Condensed", sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.fl-card, .fl-tile, .fl-ability, .fl-box, .fl-unit { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+.fl-card:hover, .fl-tile:hover, .fl-unit:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 0 1px rgba(255,122,47,.45); }
+.fl-ability:hover { box-shadow: 0 8px 26px rgba(0,0,0,.4); }
+.fl-map-pin { transition: transform .15s ease; }
+.fl-map-pin:hover { transform: translate(-50%,-50%) scale(1.5); }
+.fl-welcome { background: linear-gradient(120deg, rgba(255,90,30,.35), rgba(255,196,89,.08) 55%, rgba(0,0,0,0)), rgba(12,14,19,.7) !important; box-shadow: 0 10px 40px rgba(255,90,30,.15); }
+"""
+
+
+def visuals(b, image, img_or_blank, TS):
+    S, HEROES, add = b.SITE, b.HEROES, b.add
+    art = S["art"]
+
+    # theme images and the theme itself
+    image(art.get("Client/ClientBG"), "Theme background")
+    image(art.get("Home/SeasonBanner"), "Theme header")
+    logo = image(art.get("Kit/K_Logo"), "FRONTLINE logo")
+    image(art.get("Kit/K_LogoMark"), "FRONTLINE logomark")
+    add("MediaWiki:Fandomdesktop.css", THEME_CSS)
+
+    # Units: art cards on top of the stat table
+    cards = []
+    for u in S["units"]:
+        a = img_or_blank(image(art.get(UNIT_ART.get(u["type"], "")), f"Unit {u['name']}"), "320px") if UNIT_ART.get(u["type"]) else ""
+        cards.append(f'<div class="fl-unit" id="{u["name"]}"><div class="fl-unit-art">{a}</div><div class="fl-unit-body"><div class="fl-unit-name">{u["name"]}</div>'
+                     f'<span class="fl-chip">Integrity <b>{b.num(u["health"])}</b></span><span class="fl-chip">Damage <b>{b.num(u["damage"])}</b></span>'
+                     f'<span class="fl-chip">Every <b>{b.num(u["interval"])} s</b></span><span class="fl-chip">Range <b>{b.meters(u["range"])}</b></span>'
+                     f'<span class="fl-chip">Speed <b>{b.num(u["speed"])}</b></span>{"<span class=\"fl-chip\"><b>Flying</b></span>" if u["flying"] else ""}'
+                     f'<span class="fl-chip">Bounty <b>{b.num(u["bounty"])} CR</b></span></div></div>')
+    add("Units", b.pages["Units"].replace("Bounty is the CR you earn for the takedown.",
+        "Bounty is the CR you earn for the takedown.\n\n" + TS + "".join(cards) + "\n\n=== Stat table ===", 1))
+
+    # Bosses and buildings
+    boss = "".join(f'<div class="fl-unit"><div class="fl-unit-art">{img_or_blank(image(art.get(k), "Boss " + n), "320px")}</div><div class="fl-unit-body"><div class="fl-unit-name">{n}</div>{t}</div></div>'
+                   for k, n, t in (("Objectives/Sentinel", "SENTINEL", "Guardian of the south crater. 5,200 Integrity."),
+                                   ("Objectives/Omega", "OMEGA", "The flying titan of the north crater. 16,000 Integrity."),
+                                   ("Objectives/LootCamp", "Loot camps", "Jungle camps that pay out CR and, for the Free Cities, mercenaries.")))
+    add("Neutral camps", b.pages["Neutral camps"].replace("== Bosses ==", "== Bosses ==\n" + TS + boss, 1))
+    bld = "".join(f'<div class="fl-unit"><div class="fl-unit-art">{img_or_blank(image(art.get(k), "Structure " + n), "320px")}</div><div class="fl-unit-body"><div class="fl-unit-name">{n}</div>{t}</div></div>'
+                  for k, n, t in (("Structures/Capital", "Capital", "Your team's home base. Its shield holds until the late game and while a neighbouring city stands."),
+                                  ("Structures/City", "Spire city", "Sends its own wave down its lane. Upgrade it and print buildings on its plots."),
+                                  ("Structures/Turret", "Turret", "City defences. Neural Targeting gives them +50% damage."),
+                                  ("Structures/Mine", "Mine", "Produces resources for your team."),
+                                  ("Structures/JumpPad", "Low-G vent", "Throws you over walls and camps in Mars' low gravity.")))
+    add("Cities", b.pages["Cities"].replace("== List of cities ==", "== Structures ==\n" + TS + bld + "\n\n== List of cities ==", 1))
+
+    # Game modes and ranked
+    modes = "".join(f'<div class="fl-unit"><div class="fl-unit-art">{img_or_blank(image(art.get(k), "Mode " + n), "320px")}</div><div class="fl-unit-body"><div class="fl-unit-name">{n}</div>{t}</div></div>'
+                    for k, n, t in MODES)
+    add("Game modes", TS + "How you can play ''[[FRONTLINE: Ares Rift]]''.\n\n" + modes + "\n\nSee also [[Ranked]] and the [[New player guide]].\n\n{{Game navbox}}\n[[Category:Game modes]]")
+    ranks = "".join(f'<div class="fl-rank">{img_or_blank(image(art.get(k), "Rank " + n), "96px")}<br/>\'\'\'{n}\'\'\'<br/><span class="fl-note">{s}</span></div>' for k, n, s in RANKS)
+    add("Ranked", TS + """'''Ranked''' unlocks at account level 10. There are two separate ladders with separate MMR, and both rank you as a player, not your clan.
+
+== Ladders ==
+* '''Solo / Duo''': queue alone or with one friend. Five placement games, then win LP to climb divisions.
+* '''Full Party''': three of you together. Your personal Full Party rank moves with every win and loss of the party.
+* '''Apex''': the top 50 players of each ladder, ranked by position.
+
+== Ranks ==
+""" + ranks + "\n\n{{Game navbox}}\n[[Category:Game modes]]")
+
+    # navbox and main page links to the new pages
+    add("Template:Game navbox", b.pages["Template:Game navbox"].replace("[[New player guide]] · [[Gameplay mechanics]] · [[Controls]]",
+                                                                         "[[New player guide]] · [[Game modes]] · [[Ranked]] · [[Gameplay mechanics]] · [[Controls]]"))
+    add("Main Page", b.pages["Main Page"].replace("# [[Match timeline]]\n", "# [[Match timeline]]\n# [[Game modes]] and [[Ranked]]\n"))
+
+    # Roles: icons and portraits
+    for role in b.ROLE_ORDER:
+        hs = [h for h in HEROES if h["role"] == role]
+        icon = img_or_blank(image(hs[0].get("roleIcon"), role + " icon"), "48px")
+        add(role, TS + f'<div class="fl-header" style="border-left-color:#ffc459">{icon} <span class="fl-header-name">{role}</span><div class="fl-header-tag">{ROLE_BLURB[role]}</div></div>\n'
+            f"'''{role}''' is one of the {len(b.ROLE_ORDER)} operator [[roles]] in ''[[FRONTLINE: Ares Rift]]''.\n\n== {role} operators ==\n"
+            + '<div class="fl-roster">' + "".join("{{Roster card" f"|name={h['name']}|role={role}|image={image(h.get('portrait'), h['name'] + ' portrait')}|color={h.get('accent', '#ffc459')}}}}}" for h in hs) + "</div>\n"
+            + "\n".join(f"* [[{h['name']}]]: {h['tagline']}" for h in hs) + "\n\n{{Operators navbox}}\n[[Category:Roles]]")
+
+    # Operators index: big roster on top
+    order = [h for r in b.ROLE_ORDER for h in HEROES if h["role"] == r]
+    roster = '<div class="fl-roster">' + "".join("{{Roster card" f"|name={h['name']}|role={h['role']}|image={image(h.get('portrait'), h['name'] + ' portrait')}|color={h.get('accent', '#ffc459')}}}}}" for h in order) + "</div>"
+    page = b.pages["Operators"]
+    page = re.sub(r"<gallery.*?</gallery>", TS + roster, page, flags=re.S)
+    add("Operators", page)

@@ -845,7 +845,10 @@ def main():
         manifest["pages"][title] = fname
     with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=1, ensure_ascii=False)
+    import make_windows_uploader
+    bat = make_windows_uploader.write(manifest, pages)
     print(f"Wrote {len(pages)} pages and {len(images)} images to {OUT}")
+    print(f"Windows uploader: {bat}")
 
 
 if __name__ == "__main__":
