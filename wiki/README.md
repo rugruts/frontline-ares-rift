@@ -8,6 +8,8 @@ website's data (https://frontline-ares-rift.vercel.app, files `data/site.js` and
 |---|---|
 | `build.py` | Fetches the site data and writes every page as wikitext into `out/pages/`, plus `out/manifest.json` (page titles and the images to upload). Needs Python 3 and Node. |
 | `upload.py` | Logs in to Fandom with a bot password and publishes: images first, then templates, then pages. Safe to re-run. |
+| `revamp.py` | The redesigned look and the extra pages (see `RESEARCH.md`): styles, operator pages, comparison pages, the drawn map, the main page, the new player guide. `build.py` runs it last. |
+| `RESEARCH.md` | How the League of Legends, Dota 2, SMITE, Heroes of the Storm, Heroes of Newerth and Predecessor wikis are built, and what this wiki takes from each. |
 | `HANDOFF_PROMPT.md` | The prompt to give a new Claude Code session so it does the upload end to end. |
 
 ## Run it
@@ -38,7 +40,10 @@ Never commit them.
 - Units, Nations, Ages, Technologies, Megaprojects
 - Ares Rift (map), Cities, Neutral camps, Match timeline, Victory conditions, Mars Events, Gameplay mechanics, Controls
 - News, Patch notes and every blog post
-- Templates: Operator (portable infobox), Ability, Augment, Quote, Operators navbox, Game navbox
+- Operator comparison (sortable, with ranks and basic-attack DPS), Abilities (every ability in one table), Status effects, New player guide
+- A drawn, labelled map of Ares Rift (`Template:Ares Rift map`) built from the game's coordinates
+- A redirect for every unique ability name to its section on the operator's page
+- Templates: Operator (portable infobox), Ability, Stat bar, Tile, Roster card, Augment, Quote, Operators navbox, Game navbox, and the stylesheet `Template:Frontline/styles.css` (TemplateStyles, so no admin CSS is needed)
 - About 580 images from the site (portraits, ability, augment and module icons, art)
 
 ## Images must be uploaded from a normal computer

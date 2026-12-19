@@ -93,8 +93,9 @@ class Wiki:
         return {n for n in names if n.replace("_", " ").lower() in norm}
 
     def edit(self, title, text):
+        extra = {"contentmodel": "sanitized-css"} if title.endswith(".css") and title.startswith("Template:") else {}
         return self.call("POST", action="edit", title=title, text=text, summary=SUMMARY, bot="1",
-                         token=self.csrf)
+                         token=self.csrf, **extra)
 
     def upload(self, name, content, comment):
         files = {"file": (name, content, "application/octet-stream")}
@@ -157,7 +158,7 @@ def main():
             wanted = {t.strip() for t in args.only.split(",")}
             titles = [t for t in titles if t in wanted]
         # templates first so pages render right away
-        titles.sort(key=lambda t: (not t.startswith("Template:"), t == "Main Page", t))
+        titles.sort(key=lambda t: (not t.endswith(".css"), not t.startswith("Template:"), t == "Main Page", t))
         print(f"Pages: {len(titles)} to sync (main page is '{main_title}')")
         for title in titles:
             with open(os.path.join(OUT, "pages", manifest["pages"][title]), encoding="utf-8") as f:

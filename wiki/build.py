@@ -13,6 +13,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import urllib.request
 
 SITE_URL = "https://frontline-ares-rift.vercel.app"
@@ -636,7 +637,7 @@ def mechanics_pages(S):
 |-
 | <kbd>V</kbd> || Use [[gear]] || [[Gear]]
 |-
-| <kbd>3</kbd> / <kbd>4</kbd> / <kbd>5</kbd> || Use [[field kits]] || [[Field Kits]]
+| <kbd>3</kbd> / <kbd>4</kbd> / <kbd>5</kbd> || Use [[Field Kits|field kits]] || [[Field Kits]]
 """ + "\n".join(ctrl) + "\n|}\n\n{{Game navbox}}\n[[Category:Mechanics]]")
 
 
@@ -680,6 +681,8 @@ def blog_block(b, B):
 
 
 def news_pages(B):
+    global BLOG_POSTS
+    BLOG_POSTS = B["posts"]
     cats = {c["id"]: c["name"] for c in B["categories"]}
     for p in B["posts"]:
         if p.get("slug") in ("update-2-0-patch-notes",):
@@ -701,6 +704,7 @@ def news_pages(B):
         body.append(f"== Source ==\n* [{SITE_URL}/#/blog/{p['slug']} Original post on the official site]")
         body.append(f"{{{{Game navbox}}}}\n[[Category:News]]" + ("\n[[Category:Patch notes]]" if p["cat"] == "patch" else ""))
         add(title, "\n\n".join(body))
+        p["_title"] = title
         line = f"* {p['date']}: [[{title}]] ({cats.get(p['cat'], p['cat'])})"
         index.append(line)
         if p["cat"] == "patch":
@@ -824,6 +828,9 @@ def main():
     front_pages(S)
     # News pages were built before every route existed; rebuild so cross-links are right.
     news_pages(B)
+    sys.path.insert(0, HERE)
+    import revamp
+    revamp.apply(sys.modules[__name__])
 
     pdir = os.path.join(OUT, "pages")
     os.makedirs(pdir, exist_ok=True)
