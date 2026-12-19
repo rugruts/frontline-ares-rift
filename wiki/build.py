@@ -108,7 +108,7 @@ def add(title, text):
 def templates():
     add("Template:Operator", """<includeonly><infobox>
   <title source="name"><default>{{PAGENAME}}</default></title>
-  <image source="image"/>
+  <data source="imagehtml"><format><div style="text-align:center">{{{imagehtml}}}</div></format></data>
   <data source="role"><label>Role</label><format>[[{{{role}}}]]</format></data>
   <data source="tagline"><label>Tagline</label></data>
   <group>
@@ -373,7 +373,7 @@ def loadout_pages(S):
         out.append('{| class="wikitable"\n! Icon !! Module !! Description !! Per tier')
         for m in [x for x in S["modules"] if x["slot"] == slot]:
             icon = image(m.get("icon"), f"Module {m['name']}")
-            out.append(f"|-\n| [[File:{icon}|40px|link=]] || <span id=\"{m['name']}\">'''{m['name']}'''</span> || {m['description']} || {', '.join(m.get('perTier', []))}")
+            out.append(f"|-\n| {f"[[File:{icon}|40px|link=]]" if icon else ""} || <span id=\"{m['name']}\">'''{m['name']}'''</span> || {m['description']} || {', '.join(m.get('perTier', []))}")
         out.append("|}")
     out.append("{{Game navbox}}\n[[Category:Items]]")
     add("Modules", "\n".join(out))
@@ -785,20 +785,61 @@ Start with [[Gameplay mechanics]], [[Controls]] and [[Victory conditions]].
 """)
 
 
-def guard_files(text):
-    """Show a file only once it exists, so pages never show broken image links
-    (images are uploaded separately and appear automatically when they land)."""
-    def wrap(m):
-        name = m.group(1)
-        return "{{#ifexist:File:" + name + "|" + m.group(0) + "}}"
-    text = re.sub(r"\[\[File:([^|\]{}]+)(?:\|[^\[\]]*(?:\[\[[^\]]*\]\][^\[\]]*)*)?\]\]", wrap, text)
-    # files referenced from template calls (icon=..., image=...)
-    text = text.replace("{{#if:{{{icon|}}}|[[File:{{{icon}}}|64px|link=]]}}",
-                        "{{#if:{{{icon|}}}|{{#ifexist:File:{{{icon}}}|[[File:{{{icon}}}|64px|link=]]}}}}")
-    text = text.replace("{{#if:{{{icon|}}}|[[File:{{{icon}}}|32px|link=]] }}",
-                        "{{#if:{{{icon|}}}|{{#ifexist:File:{{{icon}}}|[[File:{{{icon}}}|32px|link=]] }}}}")
-    text = text.replace('<image source="image"/>', '<image source="image"><default></default></image>')
+IMAGE_SIZES = {}
+
+
+def img_call(name, args):
+    """{{Img}} call for a file: shown from Fandom if uploaded, else straight from the official site."""
+    w = h = None
+    link = ""
+    for a in args:
+        a = a.strip()
+        if a.startswith("link="):
+            link = a[5:]
+        elif re.fullmatch(r"x\d+px", a):
+            h = int(a[1:-2])
+        elif re.fullmatch(r"\d+px", a):
+            w = int(a[:-2])
+        elif re.fullmatch(r"\d+x\d+px", a):
+            w, h = (int(x) for x in a[:-2].split("x"))
+    iw, ih = IMAGE_SIZES.get(name, (1, 1))
+    if w and not h:
+        h = round(w * ih / iw)
+    elif h and not w:
+        w = round(h * iw / ih)
+    elif not w:
+        w, h = 250, round(250 * ih / iw)
+    out = "{{Img|" + name + f"|w={w}px|h={h}px"
+    if link:
+        out += "|link=" + link
+    return out + "}}"
+
+
+def external_images(text):
+    """Route every image through {{Img}} (see img_call)."""
+    # unwrap {{#ifexist:File:X|[[File:X|...]]}} written by revamp.py
+    text = re.sub(r"\{\{#ifexist:File:([^|{}]+)\|(\[\[File:\1(?:\|[^\[\]]*)?\]\])\}\}", r"\2", text)
+    def conv(m):
+        return img_call(m.group(1).strip(), (m.group(2) or "").split("|")[1:])
+    text = re.sub(r"\[\[File:([^|\]{}]+)((?:\|[^\[\]]*)?)\]\]", conv, text)
+    def gallery(m):
+        items = []
+        for line in m.group(1).strip().splitlines():
+            parts = line.split("|")
+            if parts[0].strip():
+                items.append('<div class="fl-gallery-item">' + img_call(parts[0].strip(), ["220px"]) + "<br/>" + (parts[-1] if len(parts) > 1 else "") + "</div>")
+        return '<div class="fl-gallery">' + "".join(items) + "</div>"
+    text = re.sub(r"<gallery[^>]*>(.*?)</gallery>", gallery, text, flags=re.S)
     return text
+
+
+def image_css():
+    rules = []
+    for name, url in sorted(images.items()):
+        if url.endswith(".mp4"):
+            continue
+        rules.append(f'.fl-img[data-img="{name}"]{{background-image:url("{url}")}}')
+    return "\n/* Images served from the official site until they are uploaded to the wiki (generated) */\n" + "\n".join(rules) + "\n"
 
 
 # ----------------------------------------------------------------- main
@@ -809,6 +850,8 @@ def main():
     ap.add_argument("--source", help="folder holding site.js and blog.js (default: fetch from the site)")
     args = ap.parse_args()
 
+    with open(os.path.join(HERE, "image_sizes.json")) as f:
+        IMAGE_SIZES.update(json.load(f))
     S = load_js("site.js", args.source)["SITE"]
     B = load_js("blog.js", args.source)["BLOG"]
     SITE, HEROES = S, S["heroes"]
@@ -832,13 +875,22 @@ def main():
     import revamp
     revamp.apply(sys.modules[__name__])
 
+    add("Template:Img", """<includeonly>{{#ifexist:File:{{{1}}}|[[File:{{{1}}}|{{#replace:{{{w|64px}}}|%|}}|link={{{link|}}}]]|{{#if:{{{link|}}}|[[{{{link}}}|<span class="fl-img" data-img="{{{1}}}" style="width:{{{w|64px}}};height:{{{h|64px}}}"></span>]]|<span class="fl-img" data-img="{{{1}}}" style="width:{{{w|64px}}};height:{{{h|64px}}}"></span>}}}}</includeonly><noinclude>
+Shows an image. If the file is uploaded to the wiki it is used; otherwise the image is shown from the official FRONTLINE site (see MediaWiki:Fandomdesktop.css).
+Usage: <code><nowiki>{{Img|File name.webp|w=64px|h=64px|link=Page}}</nowiki></code>
+[[Category:Templates]]</noinclude>""")
+    css = image_css()
+    for t in ("MediaWiki:Fandomdesktop.css", "MediaWiki:Fandommobile.css"):
+        if t in pages:
+            pages[t] = pages[t].replace("/wiki/Special:Redirect/file/Theme_background.webp", images.get("Theme background.webp", "")) \
+                               .replace("/wiki/Special:Redirect/file/Theme_header.webp", images.get("Theme header.webp", "")) + css
     pdir = os.path.join(OUT, "pages")
     os.makedirs(pdir, exist_ok=True)
     for f in os.listdir(pdir):
         os.remove(os.path.join(pdir, f))
     manifest = {"pages": {}, "images": images}
     for title, text in sorted(pages.items()):
-        text = guard_files(text)
+        text = external_images(text)
         fname = re.sub(r"[^A-Za-z0-9._ -]", "_", title).replace(" ", "_") + ".wiki"
         with open(os.path.join(pdir, fname), "w", encoding="utf-8") as f:
             f.write(text)

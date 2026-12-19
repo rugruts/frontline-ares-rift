@@ -81,6 +81,16 @@ CSS = r"""
 .fl-navbox-group{flex:0 0 130px;padding:6px 10px;background:rgba(127,127,127,.1);font-weight:700}
 .fl-navbox-list{flex:1;padding:6px 10px}
 .fl-note{font-size:.85em;opacity:.8}
+.fl-img{display:inline-block;max-width:100%;vertical-align:middle;background-position:center;background-repeat:no-repeat;background-size:cover;border-radius:4px}
+.fl-img-contain{background-size:contain}
+.fl-welcome .fl-img{width:100% !important;height:300px !important;border-radius:10px}
+.fl-map-bg .fl-img{width:100% !important;height:100% !important;border-radius:0}
+.fl-tile-img .fl-img{width:100% !important;height:110px !important;border-radius:0}
+.fl-unit-art .fl-img{width:100% !important;height:100% !important;border-radius:0}
+.fl-card-pic .fl-img{width:84px !important;height:84px !important}
+.fl-header-art .fl-img{background-size:contain;border-radius:0}
+.fl-gallery{display:flex;flex-wrap:wrap;gap:12px}
+.fl-gallery-item{text-align:center;font-size:.85em}
 @media (max-width:720px){
 .fl-header{padding:14px}
 .fl-header-name{font-size:1.9em}
@@ -203,7 +213,7 @@ def apply(b):
                 out.append(f'<span class="fl-chip"><b>{label}</b></span>')
         if hero and a.get("video"):
             vid = image(a["video"], f"{hero} {a['name']}")
-            out.append("{{#ifexist:File:" + vid + "|<span class=\"fl-chip fl-chip-video\">[[Media:" + vid + "|▶ Video]]</span>}}")
+            out.append("{{#ifexist:File:" + vid + "|<span class=\"fl-chip fl-chip-video\">[[Media:" + vid + "|▶ Video]]</span>|<span class=\"fl-chip fl-chip-video\">[" + b.images[vid] + " ▶ Video]</span>}}")
         return "".join(out)
 
     def img_or_blank(fname, size, link="", cls=""):
@@ -213,7 +223,7 @@ def apply(b):
 
     # ---------------------------------------------------------- templates
     add("Template:Ability", TS + """<div class="fl-ability" id="{{{name}}}" style="border-left-color:{{{color|#ffc459}}}">
-<div class="fl-ability-icon">{{#if:{{{icon|}}}|{{#ifexist:File:{{{icon}}}|[[File:{{{icon}}}|64px|link=]]}}}}</div>
+<div class="fl-ability-icon">{{#if:{{{icon|}}}|{{Img|{{{icon}}}|w=64px|h=64px}}}}</div>
 <div class="fl-ability-body">
 <span class="fl-key">{{{key}}}</span> <span class="fl-ability-name">{{{name}}}</span><span class="fl-ability-type">{{{type}}}{{#if:{{{unlock|}}}| · level {{{unlock}}}}}</span>
 <div class="fl-ability-desc">{{{description}}}</div>
@@ -225,10 +235,10 @@ One ability card. Parameters: name, key, type, unlock, icon, color, description,
     add("Template:Stat bar", TS + """<div class="fl-bar"><div class="fl-bar-label">{{{label}}}</div><div class="fl-bar-track"><div class="fl-bar-fill" style="width:{{{pct}}}%;background:{{{color|#ffc459}}}"></div></div><div class="fl-bar-value">'''{{{value}}}''' <span class="fl-note">· #{{{rank}}} of {{{of}}}</span></div></div><noinclude>
 A stat bar with rank. [[Category:Templates]]</noinclude>""")
 
-    add("Template:Tile", TS + """<div class="fl-tile" style="border-top:4px solid {{{color|#ffc459}}}">{{#if:{{{image|}}}|{{#ifexist:File:{{{image}}}|<div class="fl-tile-img">[[File:{{{image}}}|400px|link={{{link}}}]]</div>}}}}<div class="fl-tile-title">[[{{{link}}}|{{{title|{{{link}}}}}}]]</div><div class="fl-tile-text">{{{text|}}}</div></div><noinclude>
+    add("Template:Tile", TS + """<div class="fl-tile" style="border-top:4px solid {{{color|#ffc459}}}">{{#if:{{{image|}}}|<div class="fl-tile-img">{{Img|{{{image}}}|w=100%|h=110px|link={{{link}}}}}</div>}}<div class="fl-tile-title">[[{{{link}}}|{{{title|{{{link}}}}}}]]</div><div class="fl-tile-text">{{{text|}}}</div></div><noinclude>
 Portal tile for the main page. [[Category:Templates]]</noinclude>""")
 
-    add("Template:Roster card", TS + """<div class="fl-card" style="border-top-color:{{{color|#ffc459}}}"><div class="fl-card-pic">{{#if:{{{image|}}}|{{#ifexist:File:{{{image}}}|[[File:{{{image}}}|84px|link={{{name}}}]]|[[{{{name}}}|<span style="font-size:2em;font-weight:900;color:{{{color|#ffc459}}}">{{#sub:{{{name}}}|0|1}}</span>]]}}}}</div><div class="fl-card-name">[[{{{name}}}]]</div><div class="fl-card-role">{{{role}}}</div></div><noinclude>
+    add("Template:Roster card", TS + """<div class="fl-card" style="border-top-color:{{{color|#ffc459}}}"><div class="fl-card-pic">{{#if:{{{image|}}}|{{Img|{{{image}}}|w=84px|h=84px|link={{{name}}}}}|[[{{{name}}}|<span style="font-size:2em;font-weight:900;color:{{{color|#ffc459}}}">{{#sub:{{{name}}}|0|1}}</span>]]}}</div><div class="fl-card-name">[[{{{name}}}]]</div><div class="fl-card-role">{{{role}}}</div></div><noinclude>
 Operator card for rosters. [[Category:Templates]]</noinclude>""")
 
     # Navboxes
@@ -259,7 +269,7 @@ Operator card for rosters. [[Category:Templates]]</noinclude>""")
         portrait = image(h.get("portrait"), f"{h['name']} portrait")
         cutout = image(h.get("cutout"), f"{h['name']} cutout")
         L = []
-        L.append("{{Operator" + f"\n|name={h['name']}\n|image={portrait}\n|role={h['role']}\n|tagline={h['tagline']}"
+        L.append("{{Operator" + f"\n|name={h['name']}\n|image={portrait}\n|imagehtml=[[File:{portrait}|250px|link=]]\n|role={h['role']}\n|tagline={h['tagline']}"
                  f"\n|integrity={num(st['health'])}\n|plating={num(st['armor'])}\n|stride={num(st['moveSpeed'])}"
                  f"\n|selfrepair={num(st['regen'])}\n|cadence={num(st.get('cadence', 0))}\n|stability={num(st.get('stability', 0))}"
                  + (f"\n|flux={num(st['flux'])} (+{num(st.get('fluxRegen', 0))}/s)" if st.get("flux") else "")
@@ -668,7 +678,7 @@ def visuals(b, image, img_or_blank, TS):
     cards = []
     for u in S["units"]:
         a = img_or_blank(image(art.get(UNIT_ART.get(u["type"], "")), f"Unit {u['name']}"), "320px") if UNIT_ART.get(u["type"]) else ""
-        cards.append(f'<div class="fl-unit" id="{u["name"]}"><div class="fl-unit-art">{a}</div><div class="fl-unit-body"><div class="fl-unit-name">{u["name"]}</div>'
+        cards.append(f'<div class="fl-unit" id="{u["name"]}">' + (f'<div class="fl-unit-art">{a}</div>' if a else '') + '<div class="fl-unit-body"><div class="fl-unit-name">{u["name"]}</div>'
                      f'<span class="fl-chip">Integrity <b>{b.num(u["health"])}</b></span><span class="fl-chip">Damage <b>{b.num(u["damage"])}</b></span>'
                      f'<span class="fl-chip">Every <b>{b.num(u["interval"])} s</b></span><span class="fl-chip">Range <b>{b.meters(u["range"])}</b></span>'
                      f'<span class="fl-chip">Speed <b>{b.num(u["speed"])}</b></span>{"<span class=\"fl-chip\"><b>Flying</b></span>" if u["flying"] else ""}'
